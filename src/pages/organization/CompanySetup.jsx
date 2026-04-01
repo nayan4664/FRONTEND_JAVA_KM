@@ -23,7 +23,7 @@ const CompanySetup = () => {
   const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
-    // fetchCompanyData();
+    fetchCompanyData();
     const user = JSON.parse(localStorage.getItem('currentUser'));
     setCurrentUser(user);
   }, []);

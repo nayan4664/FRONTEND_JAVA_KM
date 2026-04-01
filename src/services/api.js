@@ -11,6 +11,14 @@ const api = axios.create({
   },
 });
 
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
 // Employee Services
 export const employeeAPI = {
   getAll: () => api.get('/employees'),
@@ -22,57 +30,8 @@ export const employeeAPI = {
 
 // Auth Services
 export const authAPI = {
-  login: async (credentials) => {
-    const { email, password } = credentials;
-    const normalizedEmail = email.toLowerCase().trim();
-    
-    // Simulate delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    const HARDCODED_USERS = {
-      'nayan@kavyainfoweb.com': { password: 'Nayan@4664', role: 'Super Admin', fullName: 'Nayan Sharma' },
-      'sushil@kavyainfoweb.com': { password: 'Sushil@4664', role: 'Company Admin', fullName: 'Sushil Kumar' },
-      'rajni@kavyainfoweb.com': { password: 'Rajni@4664', role: 'Project Manager', fullName: 'Rajni Singh' },
-      'raj@kavyainfoweb.com': { password: 'Raj@4664', role: 'HR', fullName: 'Raj Malhotra' },
-      'priti@kavyainfoweb.com': { password: 'Priti@4664', role: 'Team Lead', fullName: 'Priti Deshmukh' }
-    };
-
-    const user = HARDCODED_USERS[normalizedEmail];
-    if (user && user.password === password) {
-      return { 
-        data: { 
-          _id: 'mock_' + Date.now(), 
-          ...user, 
-          token: 'mock_token_' + Date.now() 
-        } 
-      };
-    }
-    
-    // Check registered users in localStorage as fallback
-    const registeredUsers = JSON.parse(localStorage.getItem('mock_registered_users')) || [];
-    const registeredUser = registeredUsers.find(u => u.email.toLowerCase() === normalizedEmail);
-    if (registeredUser && registeredUser.password === password) {
-      return { 
-        data: { 
-          _id: 'reg_' + Date.now(), 
-          ...registeredUser, 
-          token: 'mock_token_reg_' + Date.now() 
-        } 
-      };
-    }
-
-    throw { response: { data: { message: 'Invalid email or password' } } };
-  },
-  register: async (userData) => {
-    await new Promise(resolve => setTimeout(resolve, 500));
-    const registeredUsers = JSON.parse(localStorage.getItem('mock_registered_users')) || [];
-    const exists = registeredUsers.some(u => u.email.toLowerCase() === userData.email.toLowerCase());
-    if (exists) throw { response: { data: { message: 'User already registered' } } };
-    
-    const newUser = { ...userData, id: 'user_' + Date.now() };
-    localStorage.setItem('mock_registered_users', JSON.stringify([...registeredUsers, newUser]));
-    return { data: { message: 'Registration successful!', success: true } };
-  }
+  login: (credentials) => api.post('/auth/login', credentials),
+  register: (userData) => api.post('/auth/register', userData),
 };
 
 // Bench Services
@@ -95,6 +54,7 @@ export const resourceAPI = {
 export const invoiceAPI = {
   getAll: () => api.get('/invoices'),
   create: (data) => api.post('/invoices', data),
+  delete: (id) => api.delete(`/invoices/${id}`),
 };
 // Revenue Forecast Services
 export const revenueAPI = {
@@ -103,31 +63,10 @@ export const revenueAPI = {
 
 // Forecast API
 export const forecastAPI = {
-  getProjections: () => {
-    // Mock data simulation
-    const mockData = {
-      projections: [
-        { month: 'Jul', revenue: 450000, cost: 280000, target: 400000 },
-        { month: 'Aug', revenue: 480000, cost: 300000, target: 420000 },
-        { month: 'Sep', revenue: 520000, cost: 310000, target: 450000 },
-        { month: 'Oct', revenue: 550000, cost: 330000, target: 480000 },
-        { month: 'Nov', revenue: 580000, cost: 340000, target: 500000 },
-        { month: 'Dec', revenue: 620000, cost: 360000, target: 550000 },
-      ],
-      summary: {
-        totalEstRevenue: 3200000,
-        totalEstCost: 1920000,
-        projectedMargin: 40,
-        forecastAccuracy: 92,
-      },
-      recommendations: [
-        { impact: 'High', title: 'Focus on Enterprise Clients', desc: 'Upsell existing enterprise clients to higher-tier plans for a potential 15% revenue increase.' },
-        { impact: 'Medium', title: 'Optimize Cloud Spend', desc: 'Implement cost-saving measures on cloud infrastructure to reduce operational costs by 8%.' },
-        { impact: 'Low', title: 'Streamline Internal Workflows', desc: 'Automate repetitive tasks to improve team productivity and reduce overhead.' },
-      ],
-    };
-    return Promise.resolve({ data: mockData });
-  },
+  getProjections: () => api.get('/forecast/projections'),
+  getRevenue: () => api.get('/forecast/revenue'),
+  getMarginTrends: () => api.get('/forecast/margin-trends'),
+  getReports: () => api.get('/forecast/reports'),
 };
 
 // Risk Analysis Services

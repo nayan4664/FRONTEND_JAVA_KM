@@ -9,14 +9,24 @@ const GenerateInvoice = () => {
   const [loading, setLoading] = useState(false);
 
   const [currentUser, setCurrentUser] = useState(null);
-  const isViewOnly = currentUser?.role === 'Project Manager';
+  const isViewOnly = currentUser?.role === 'Project Manager' || currentUser?.role === 'Viewers';
 
   useEffect(() => {
-    const user = JSON.parse(localStorage.getItem('currentUser'));
-    setCurrentUser(user);
-    
-    // Redirect if unauthorized (Team Lead and Viewers should not access this page)
-    if (user?.role === 'Team Lead' || user?.role === 'Viewers') {
+    const userStr = localStorage.getItem('currentUser');
+    if (!userStr) {
+      return;
+    }
+
+    try {
+      const user = JSON.parse(userStr);
+      setCurrentUser(user);
+
+      // Team Lead should not access this page at all.
+      if (user?.role === 'Team Lead') {
+        navigate('/invoicing/list');
+      }
+    } catch (err) {
+      console.error('Error parsing current user:', err);
       navigate('/invoicing/list');
     }
   }, [navigate]);
